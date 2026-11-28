@@ -53,12 +53,12 @@ $col["title"] = "فئة الصفحة ";
 $col["name"] = "Cat_id";  
 $col["editable"] = true; 
 $col["width"] = "60";
-$client_lookup = $grid->get_dropdown_values("select distinct  app_pages_categories.Cat_id as k,  app_pages_categories.Cat_title_ar as v from  app_pages_categories where Is_Enabled='1' ");  
+$client_lookup = $grid->get_dropdown_values("select distinct  app_pages_categories.Cat_id as k,  app_pages_categories.Cat_title_ar as v from  app_pages_categories where (Is_Enabled='Yes' OR Is_Enabled='1') ");  
 $col["stype"] = "select";
 $col["align"] = "center";  
 $col["searchoptions"] = array("value" => ":;".$client_lookup); 
 $col["edittype"] = "select"; // render as select 
-$str = $grid->get_dropdown_values("select distinct  app_pages_categories.Cat_id as k,  app_pages_categories.Cat_title_ar as v from  app_pages_categories where Is_Enabled='1' ");
+$str = $grid->get_dropdown_values("select distinct  app_pages_categories.Cat_id as k,  app_pages_categories.Cat_title_ar as v from  app_pages_categories where (Is_Enabled='Yes' OR Is_Enabled='1') ");
 $col["editoptions"] = array( "value"=>":;".$str);           
 $col["editrules"] = array("required"=>true);
 $col["formatter"] = "select"; // display label, not value
@@ -212,121 +212,89 @@ $grid->set_events($e);
 
 function add_data($data)
 {
-    
-        global $Applogins_cls,$app_func;
- $Page_id=$app_func->GetOrderTable('Page_id','app_pages');
-   
-    
-$Cat_id=$data["params"]["Cat_id"];
-// $Menu_order=0;
-// $result=$app_func->query("SELECT MAX(Menu_order)+1 AS NB FROM  app_pages where Cat_id=$Cat_idx");
-//  while ($row = mysql_fetch_assoc($result)) {
-//     if($row["NB"]>0)
-//     {
-//    $Menu_order= $row["NB"];     
-//     }else{
-//         $Menu_order= 0;
-//     }
-//  }
-  $Page_filenamex=$data["params"]["Page_filename"];
-$Page_name_arx=$data["params"]["Page_name_ar"];
-$Page_name_en=$data["params"]["Page_name_en"];
- $menu_icon = $data["params"]["menu_icon"]; 
- $Menu_order=$data["params"]["Menu_order"];
- $page_type=$data["params"]["page_type"]; 
+    global $Applogins_cls, $app_func;
+    $Page_id = $app_func->GetOrderTable('Page_id', 'app_pages');
 
-  
+    $Cat_id = !empty($data["params"]["Cat_id"]) ? intval($data["params"]["Cat_id"]) : 1;
+    $Page_filenamex = addslashes($data["params"]["Page_filename"] ?? '');
+    $Page_name_arx = addslashes($data["params"]["Page_name_ar"] ?? '');
+    $Page_name_en = addslashes($data["params"]["Page_name_en"] ?? '');
+    $menu_icon = addslashes($data["params"]["menu_icon"] ?? 'fa fa-file');
+    $Menu_order = !empty($data["params"]["Menu_order"]) ? intval($data["params"]["Menu_order"]) : 1;
+    $page_type = addslashes($data["params"]["page_type"] ?? 'Admin');
 
-$newquerys="insert into app_pages (`Page_id`,`Cat_id`, `Page_filename`, `Page_name_ar`,`Page_name_en`,`Menu_order`,`menu_icon`,`page_type`) values 
-('$Page_id','$Cat_id','$Page_filenamex','$Page_name_arx','$Page_name_en','$Menu_order','$menu_icon','$page_type')";
- 
-$result = $app_func->query($newquerys);
- 
-if (!$result) {
-   
-   $errs=$app_func->error();
-   $k1="Page_name_ar_UK";
-   $chkrslt=check_error($errs,$k1);
-   if($chkrslt)
-   {
-    phpgrid_error("تم اضافةهذا الاسم مسبقاً لايُسمح بالتكرار  تاكد من التسمية عربي ");
-   }
-   $k1="Page_name_en_UK";
-   $chkrslt=check_error($errs,$k1);
-   if($chkrslt)
-   {
-    phpgrid_error("تم اضافةهذا الاسم مسبقاً لايُسمح بالتكرار  تاكد من التسمية -انجليزي ");
-   }
-     $k1="Page_filename";
-   $chkrslt=check_error($errs,$k1);
-   if($chkrslt)
-   {
-    phpgrid_error("تم اضافة هذه الصفحة مسبقاً لايمسح بالتكرار ");
-   }
-   $msg="Invalid query: " .$app_func->error;
-     phpgrid_error($msg);   
-    
-}
-else{
-  $path="";
-  $section="";
-  $innerContent="";
-  if ($page_type=="Provider") {
-    $innerContent="Content";
-     $path='../Provider/';
-      $section="../Provider/sections/";
-  }elseif ($page_type=="Marketer") {
-     $innerContent="Content";
-   $path='../Marketer/';
-    $section="../Marketer/sections/";
-  }elseif ($page_type=="Admin") {
-      //$path='../admin/';
-    $innerContent="Content";
-    $path="";
-     $section="Pages/";
-  }elseif ($page_type=="Clients") {
-      $path='../Customer/';
-    $innerContent="Content"; 
-     $section="../Customer/sections/";
-  }else{
-    $path="";
-    $section="";
-    $innerContent="";
-  }
-  $fileLocationInner=$section.$Page_filenamex.$innerContent.".php";
-   $fileInner= fopen($fileLocationInner,"w");
- $fileLocation =$path.$Page_filenamex.".php";
-  $file = fopen($fileLocation,"w");
+    $newquerys = "insert into app_pages (`Page_id`, `Cat_id`, `Page_filename`, `Page_name_ar`, `Page_name_en`, `Menu_order`, `menu_icon`, `page_type`) values 
+('$Page_id', '$Cat_id', '$Page_filenamex', '$Page_name_arx', '$Page_name_en', '$Menu_order', '$menu_icon', '$page_type')";
 
-  $content ='
+    try {
+        $result = $app_func->query($newquerys);
+        if (!$result) {
+            phpgrid_error("Invalid query: " . $app_func->error());
+        }
+    } catch (\Throwable $e) {
+        $errs = $e->getMessage();
+        if (check_error($errs, "Page_name_ar_UK")) {
+            phpgrid_error("تم اضافةهذا الاسم مسبقاً لايُسمح بالتكرار  تاكد من التسمية عربي ");
+        }
+        if (check_error($errs, "Page_name_en_UK")) {
+            phpgrid_error("تم اضافةهذا الاسم مسبقاً لايُسمح بالتكرار  تاكد من التسمية -انجليزي ");
+        }
+        if (check_error($errs, "Page_filename")) {
+            phpgrid_error("تم اضافة هذه الصفحة مسبقاً لايمسح بالتكرار ");
+        }
+        phpgrid_error("Invalid query: " . $errs);
+    }
 
+    $path = "";
+    $section = "";
+    $innerContent = "";
+    if ($page_type == "Provider") {
+        $innerContent = "Content";
+        $path = '../Provider/';
+        $section = "../Provider/sections/";
+    } elseif ($page_type == "Marketer") {
+        $innerContent = "Content";
+        $path = '../Marketer/';
+        $section = "../Marketer/sections/";
+    } elseif ($page_type == "Admin") {
+        $innerContent = "Content";
+        $path = "";
+        $section = "Pages/";
+    } elseif ($page_type == "Clients") {
+        $path = '../Customer/';
+        $innerContent = "Content";
+        $section = "../Customer/sections/";
+    }
+    $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '', $data["params"]["Page_filename"] ?? '');
+    if ($safeName !== '') {
+        $fileLocationInner = $section . $safeName . $innerContent . ".php";
+        $fileLocation = $path . $safeName . ".php";
+        $fileInner = @fopen($fileLocationInner, "w");
+        if ($fileInner) {
+            fwrite($fileInner, "");
+            fclose($fileInner);
+        }
+        $file = @fopen($fileLocation, "w");
+        if ($file) {
+            $content = '
 <div class="page-bar"> 
   <ul class="page-breadcrumb">
     <li>
       <i class="fa fa-home"></i>
       <a class="" href="index.php">لوحة التحكم   :الرئيسية </a>
       <i class="fa fa-angle-left"></i>
-<strong>'.$Page_name_arx.'  </strong>
+<strong>' . htmlspecialchars($data["params"]["Page_name_ar"] ?? '', ENT_QUOTES, 'UTF-8') . '  </strong>
     </li>
     <li>
       <a href="#"></a>
     </li>
   </ul> 
 </div> 
-
-  ';
-  fwrite($file,$content);
-  fclose($file);
-
-fwrite($fileInner,"");
-   
-  fclose($fileInner);
-
-
-
-}
- 
-
+';
+            fwrite($file, $content);
+            fclose($file);
+        }
+    }
 }
 
 //---------------------Edit funcation start here----------------
