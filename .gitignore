@@ -17,3 +17,5 @@ fsout*.html
 remout.txt
 fsize.txt
 fix_adodb.py
+config.bat
+node_modules

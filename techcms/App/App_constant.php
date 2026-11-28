@@ -12,9 +12,22 @@ if (!function_exists('techcms_get_db_connection')) {
         $pass = defined('DB_PASS') ? DB_PASS : (defined('PHPGRID_DBPASS') ? PHPGRID_DBPASS : '');
         $db = defined('DB_NAME') ? DB_NAME : (defined('PHPGRID_DBNAME') ? PHPGRID_DBNAME : '');
         
-        $conn = mysqli_connect($server, $user, $pass, $db, $port);
-        if ($conn) {
-            $conn->set_charset('utf8mb4');
+        $conn = null;
+        $lastErr = null;
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            try {
+                $conn = mysqli_connect($server, $user, $pass, $db, $port);
+                if ($conn) {
+                    $conn->set_charset('utf8mb4');
+                    return $conn;
+                }
+            } catch (\Throwable $e) {
+                $lastErr = $e;
+                usleep(250000);
+            }
+        }
+        if ($lastErr) {
+            throw $lastErr;
         }
         return $conn;
     }
