@@ -10,6 +10,41 @@
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 ini_set("display_errors","off");
 
+if (!function_exists('techcms_clean_image_path')) {
+	function techcms_clean_image_path($path, $context = 'frontend', $default = '') {
+		$path = trim((string)($path ?? ''));
+		if ($path === '') {
+			return $default;
+		}
+		$path = str_replace('\\', '/', $path);
+		if (preg_match('/(?:^|[\/\\\\])uploads[\/\\\\](.*)$/i', $path, $matches)) {
+			$rel = 'uploads/' . ltrim($matches[1], '/');
+		} elseif (stripos($path, 'uploads/') === 0) {
+			$rel = $path;
+		} else {
+			$rel = 'uploads/' . ltrim($path, '/');
+		}
+		if ($context === 'admin') {
+			return '../../' . $rel;
+		}
+		return $rel;
+	}
+}
+
+if (!function_exists('techcms_render_grid_image')) {
+	function techcms_render_grid_image($raw_path, $height = 25, $alt = 'image') {
+		$fallback = '../../assets/images/no-image.png';
+		$raw_path = trim((string)($raw_path ?? ''));
+		if ($raw_path === '') {
+			return "<img height='{$height}' style='max-height:{$height}px; max-width:60px; opacity:0.5; vertical-align:middle;' src='{$fallback}' alt='لا توجد صورة' title='لا توجد صورة'>";
+		}
+		$url = techcms_clean_image_path($raw_path, 'admin');
+		$safe_url = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+		$safe_alt = htmlspecialchars($alt, ENT_QUOTES, 'UTF-8');
+		return "<a class='fancybox' href='{$safe_url}' target='_blank'><img height='{$height}' style='max-height:{$height}px; max-width:60px; object-fit:contain; vertical-align:middle;' src='{$safe_url}' onerror=\"this.onerror=null; this.src='{$fallback}'; this.parentElement.removeAttribute('href');\" alt='{$safe_alt}'></a>";
+	}
+}
+
 class jqgrid
 {
 	// id of grid
@@ -3659,7 +3694,7 @@ class jqgrid
 				}
 				";
 
-		// on row selection operation
+		// on row selection operationهذ
 		$out .= ",'onSelectRow': function(ids) { ";
 
 				### P ###
