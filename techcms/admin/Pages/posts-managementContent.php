@@ -444,7 +444,7 @@ function filter_display($data)
             $d["Is_Actieved"] ='غير فعال';
         }
 
-        $d["type_icon_path2"] = techcms_render_grid_image(!empty($d["posts_img"]) ? $d["posts_img"] : ($d["posts_baner"] ?? ""));
+        $d["type_icon_path2"] = techcms_render_grid_image($d["fatured_image"] ?? "");
     }
 }
 
